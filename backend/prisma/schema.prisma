@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         String    @default("STUDENT") // STUDENT, ALUMNI, MENTOR, FACULTY, ADMIN
+  isVerified   Boolean   @default(true)
+  isOnline     Boolean   @default(false)
+  lastSeen     DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile             Profile?
+  mentorProfile       MentorProfile?
+  userSkills          UserSkill[]
+  userInterests       UserInterest[]
+  projects            Project[]
+  projectMembers      ProjectMember[]
+  projectRequests     ProjectRequest[]
+  experiences         Experience[]
+  achievements        Achievement[]
+  sentConnections     Connection[]           @relation("SentConnections")
+  receivedConnections Connection[]           @relation("ReceivedConnections")
+  conversationMembers ConversationMember[]
+  messages            Message[]
+  notifications       Notification[]
+  sentMentorships     MentorshipRequest[]    @relation("StudentMentorships")
+  receivedMentorships MentorshipRequest[]    @relation("MentorMentorships")
+  teamPosts           TeamPost[]
+  reportsFiled        Report[]               @relation("ReportReporter")
+  reportsReceived     Report[]               @relation("ReportedUser")
+  blockedUsers        Block[]                @relation("Blocker")
+  blockedBy           Block[]                @relation("BlockedUser")
+
+  @@index([email])
+  @@index([role])
+}
+
+model College {
+  id        String    @id @default(cuid())
+  name      String
+  shortName String
+  domain    String
+  logoUrl   String?
+  createdAt DateTime  @default(now())
+
+  profiles  Profile[]
+}
+
+model Profile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName        String
+  profilePhotoUrl String?
+  collegeId       String
+  college         College  @relation(fields: [collegeId], references: [id])
+  department      String   // CSE, AI & DS, IT, ECE, EEE, MECH, CIVIL
+  degree          String   @default("B.Tech") // B.Tech, M.Tech, MCA, Ph.D
+  year            Int      @default(1) // 1, 2, 3, 4
+  graduationYear  Int      @default(2027)
+  bio             String?
+  currentStatus   String?  // e.g. "Seeking internship", "Building AI projects"
+  currentActivity String?  // e.g. "Preparing for GATE", "Learning React"
+  location        String?  @default("Tirupati, AP")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([collegeId])
+  @@index([department])
+  @@index([year])
+}
+
+model Skill {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  category   String      @default("Technical") // Programming, Web, AI/ML, Cloud, Core CS
+
+  userSkills UserSkill[]
+
+  @@index([name])
+}
+
+model UserSkill {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId     String
+  skill       Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  proficiency String   @default("INTERMEDIATE") // BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@index([skillId])
+}
+
+model Interest {
+  id            String         @id @default(cuid())
+  name          String         @unique
+
+  userInterests UserInterest[]
+}
+
+model UserInterest {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interestId String
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, interestId])
+}
+
+model Project {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  description  String
+  technologies String          // JSON array or comma separated
+  githubUrl    String?
+  liveUrl      String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  members      ProjectMember[]
+  requests     ProjectRequest[]
+
+  @@index([userId])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("MEMBER") // LEAD, MEMBER
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+}
+
+model ProjectRequest {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String?
+  status    String   @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+}
+
+model Experience {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization     String
+  role             String
+  description      String?
+  startDate        String
+  endDate          String?
+  currentlyWorking Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Achievement {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  organization String?
+  date         String?
+  url          String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Connection {
+  id         String   @id @default(cuid())
+  senderId   String
+  sender     User     @relation("SentConnections", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedConnections", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, BLOCKED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([status])
+}
+
+model Conversation {
+  id        String               @id @default(cuid())
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  members   ConversationMember[]
+  messages  Message[]
+}
+
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  messageType    String       @default("TEXT") // TEXT, IMAGE, FILE, SYSTEM
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+model Notification {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            String   // CONNECTION_REQUEST, CONNECTION_ACCEPTED, NEW_MESSAGE, MENTOR_REQUEST, PROJECT_INVITATION, MATCH, SYSTEM
+  title           String
+  message         String
+  relatedEntityId String?
+  isRead          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model MentorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isAvailable     Boolean  @default(true)
+  description     String?
+  hourlyRate      Float    @default(0.0)
+  sessionDuration Int      @default(30) // in minutes
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+}
+
+model MentorshipRequest {
+  id        String   @id @default(cuid())
+  studentId String
+  student   User     @relation("StudentMentorships", fields: [studentId], references: [id], onDelete: Cascade)
+  mentorId  String
+  mentor    User     @relation("MentorMentorships", fields: [mentorId], references: [id], onDelete: Cascade)
+  message   String
+  status    String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, COMPLETED, CANCELLED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([mentorId])
+}
+
+model TeamPost {
+  id             String   @id @default(cuid())
+  creatorId      String
+  creator        User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  title          String
+  description    String
+  hackathon      String
+  requiredSkills String   // comma-separated or JSON
+  teamSize       Int      @default(4)
+  createdAt      DateTime @default(now())
+
+  @@index([creatorId])
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  reporterId     String
+  reporter       User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUserId String
+  reportedUser   User     @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reason         String
+  description    String?
+  status         String   @default("PENDING") // PENDING, RESOLVED, DISMISSED
+  createdAt      DateTime @default(now())
+
+  @@index([reporterId])
+  @@index([reportedUserId])
+}
+
+model Block {
+  id            String   @id @default(cuid())
+  blockerId     String
+  blocker       User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUserId String
+  blockedUser   User     @relation("BlockedUser", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerId, blockedUserId])
+  @@index([blockerId])
+}

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment variables — NEVER commit this
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+
+# Prisma local database (was SQLite)
+prisma/dev.db
+prisma/*.db
+*.db
+*.db-journal
+
+# Logs
+*.log
+npm-debug.log*
+
+# Uploads (user-generated content)
+uploads/*
+!uploads/.gitkeep
+
+# TypeScript cache
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
